@@ -66,7 +66,15 @@ Put the contents of secret.txt in the CHARMHUB_AUTH Github Actions secret.
 Release a new version of the charm
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Note that each base (ubuntu@22.04, ubuntu@24.04) will get released as a separate revision which will have to be released to the channel separately.
+For releasing revisions 12 for ubuntu@20.04, 13 for ubuntu@22.04, and 14 for ubuntu@24.04:
+
 .. code::
 
-   charmcraft release snmp-daemon --revision=9 --channel=latest/beta
-   charmcraft release snmp-daemon --revision=9 --channel=latest/stable
+   charmcraft release snmp-daemon --revision=12 --channel=latest/beta
+   charmcraft release snmp-daemon --revision=13 --channel=latest/beta
+   charmcraft release snmp-daemon --revision=14 --channel=latest/beta
+
+   charmcraft release snmp-daemon --revision=12 --channel=latest/stable
+   charmcraft release snmp-daemon --revision=13 --channel=latest/stable
+   charmcraft release snmp-daemon --revision=14 --channel=latest/stable
