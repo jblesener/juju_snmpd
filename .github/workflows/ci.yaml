@@ -1,0 +1,33 @@
+name: Lint and unit tests
+
+# On pushes to main, main.yml calls this workflow before releasing the charm.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # When called from main.yml, github.workflow is the caller's name, so use a fixed one.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tox:
+    name: ${{ matrix.env }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [lint, unit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run tox
+        run: pipx run tox -e ${{ matrix.env }}

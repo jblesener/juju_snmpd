@@ -8,9 +8,9 @@ class TestSnmpdTemplate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         template_dir = Path(__file__).parent.parent / "templates"
-        cls.template = Environment(
-            loader=FileSystemLoader(template_dir)
-        ).get_template("snmpd.conf")
+        cls.template = Environment(loader=FileSystemLoader(template_dir)).get_template(
+            "snmpd.conf"
+        )
 
     def render(self, monitor_disks=True, disk_threshold=10):
         return self.template.render(

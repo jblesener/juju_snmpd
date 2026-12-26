@@ -1,0 +1,32 @@
+# Tool configuration only. Dependencies are in requirements.txt and tox.ini.
+
+[tool.ruff]
+line-length = 99
+target-version = "py38"  # Focal, the oldest supported base.
+extend-exclude = ["lib"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "C", "N", "D", "I001"]
+ignore = [
+    "D105",
+    "D107",
+    "D203",
+    "D204",
+    "D213",
+    "D215",
+    "D400",
+    "D404",
+    "D406",
+    "D407",
+    "D408",
+    "D409",
+    "D413",
+]
+per-file-ignores = {"tests/*" = ["D100", "D101", "D102", "D103", "D104"]}
+
+[tool.codespell]
+skip = "lib,icon.svg,.tox,.git,.ruff_cache,logs"
+
+[tool.pyright]
+include = ["src", "tests"]
+extraPaths = ["lib", "src"]

@@ -12,8 +12,18 @@ on:
         default: false
 
 jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yaml
+
+  integration:
+    name: Integration tests
+    uses: ./.github/workflows/integration.yaml
+
   build:
     name: Release
+    # Only release a charm that has passed every check.
+    needs: [checks, integration]
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -22,7 +32,7 @@ jobs:
           fetch-depth: 0
       - name: Pack charms
         id: pack
-        uses: canonical/craft-actions/charmcraft/pack@main
+        uses: canonical/craft-actions/charmcraft/pack@88a0380ce7249ee4d7fc8afa3008b1f7d096f369  # v1.1.2
       - name: Upload charm to charmhub
         uses: canonical/charming-actions/upload-charm@2.7.0
         with:

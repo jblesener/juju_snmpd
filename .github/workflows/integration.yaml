@@ -1,18 +1,18 @@
 name: Integration tests
 
+# On pushes to main, main.yml calls this workflow before releasing the charm.
 on:
-  push:
-    branches:
-      - main
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # When called from main.yml, github.workflow is the caller's name, so use a fixed one.
+  group: integration-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   integration:
