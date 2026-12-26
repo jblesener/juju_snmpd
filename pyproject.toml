@@ -28,5 +28,5 @@ per-file-ignores = {"tests/*" = ["D100", "D101", "D102", "D103", "D104"]}
 skip = "lib,icon.svg,.tox,.git,.ruff_cache,logs"
 
 [tool.pyright]
-include = ["src", "tests"]
-extraPaths = ["lib", "src"]
+include = ["src", "tests", ".github/scripts"]
+extraPaths = ["lib", "src", ".github/scripts"]
