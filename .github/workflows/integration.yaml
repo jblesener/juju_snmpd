@@ -41,10 +41,21 @@ jobs:
       - name: Run integration tests
         run: pipx run tox -e integration -- --juju-dump-logs logs
 
+      # main.yml publishes this file, so that the released charm is the one that was tested.
+      - name: Upload the tested charm
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: charm-${{ matrix.platform }}
+          path: snmp-daemon_${{ matrix.platform }}.charm
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 5
+
       - name: Upload Juju logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: juju-logs-${{ matrix.platform }}
           path: logs
+          overwrite: true
           if-no-files-found: ignore

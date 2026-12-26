@@ -7,49 +7,78 @@ on:
     inputs:
       debug_enabled:
         type: boolean
-        description: "Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)"
+        description: "Open a tmate session after publishing the first base (https://github.com/marketplace/actions/debugging-with-tmate)"
         required: false
         default: false
+
+# Queue releases instead of overlapping them, and never cancel one halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   checks:
     name: Checks
     uses: ./.github/workflows/ci.yaml
 
+  # Also packs the charms that are released below.
   integration:
     name: Integration tests
     uses: ./.github/workflows/integration.yaml
 
-  build:
-    name: Release
+  publish:
+    name: Publish (${{ matrix.platform }})
     # Only release a charm that has passed every check.
     needs: [checks, integration]
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: write  # To create the GitHub release and its tag.
+    strategy:
+      # A failure for one base doesn't stop the others. To retry it, re-run the failed job.
+      fail-fast: false
+      # publish_charm.py needs uploads to run one at a time.
+      max-parallel: 1
+      matrix:
+        include:
+          - platform: focal-amd64
+            base: "20.04"
+          - platform: jammy-amd64
+            base: "22.04"
+          - platform: noble-amd64
+            base: "24.04"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 0
-      - name: Pack charms
-        id: pack
-        uses: canonical/craft-actions/charmcraft/pack@88a0380ce7249ee4d7fc8afa3008b1f7d096f369  # v1.1.2
-      - name: Upload charm to charmhub
-        uses: canonical/charming-actions/upload-charm@2.7.0
+          persist-credentials: false
+
+      - name: Download the tested charm
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          credentials: "${{ secrets.CHARMCRAFT_AUTH }}"
-          github-token: "${{ secrets.GITHUB_TOKEN }}"
-          upload-image: "true"
-          channel: "latest/edge"
-          destructive-mode: "false"
-          # built-charm-path: ${{ steps.pack.outputs.charms }}
-          built-charm-path: "snmp-daemon_focal-amd64.charm,snmp-daemon_jammy-amd64.charm,snmp-daemon_noble-amd64.charm"
-      - name: Archive Charm Under Test
-        uses: actions/upload-artifact@v4
-        with:
-          name: "snmp-daemon"
-          path: "*.charm"
-          retention-days: 5
+          name: charm-${{ matrix.platform }}
+
+      - name: Install Charmcraft
+        run: |
+          for delay in 10 30 60 0; do
+            sudo snap install charmcraft --classic --channel latest/stable && exit 0
+            sleep "$delay"
+          done
+          exit 1
+
+      - name: Publish to latest/edge
+        env:
+          CHARMCRAFT_AUTH: ${{ secrets.CHARMCRAFT_AUTH }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          python3 .github/scripts/publish_charm.py
+          "snmp-daemon_${{ matrix.platform }}.charm"
+          --name snmp-daemon
+          --channel latest/edge
+          --base "${{ matrix.base }}"
+          --tag-commit "$GITHUB_SHA"
+
       # Enable tmate debugging of manually-triggered workflows if the input option was provided
       - name: Setup tmate session
         uses: mxschmitt/action-tmate@v3
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled && strategy.job-index == 0 }}
