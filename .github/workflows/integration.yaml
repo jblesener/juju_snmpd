@@ -1,0 +1,50 @@
+name: Integration tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Integration (${{ matrix.platform }})
+    # Focal containers don't work on newer runners, see main.yml.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [focal-amd64, jammy-amd64, noble-amd64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Juju, LXD and Charmcraft
+        run: |
+          sudo snap install --classic concierge
+          sudo concierge prepare -p machine --juju-channel 3.6/stable
+
+      - name: Pack the charm
+        run: charmcraft pack --verbosity verbose --platform ${{ matrix.platform }}
+
+      - name: Run integration tests
+        run: pipx run tox -e integration -- --juju-dump-logs logs
+
+      - name: Upload Juju logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: juju-logs-${{ matrix.platform }}
+          path: logs
+          if-no-files-found: ignore
