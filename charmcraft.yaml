@@ -1,4 +1,21 @@
-type: "charm"
+name: snmp-daemon
+title: SNMP Daemon
+type: charm
+summary: SNMP (Simple Network Management Protocol) agents
+description: |
+  The Simple Network Management Protocol (SNMP) provides a framework for
+  the exchange of management information between agents (servers) and
+  clients. The Net-SNMP agent is a daemon which listens for incoming
+  SNMP requests from clients and provides responses. This charm provides
+  installation and configuration of snmpd.
+
+links:
+  documentation: https://github.com/jblesener/juju_snmpd/blob/main/README.rst
+  issues: https://github.com/jblesener/juju_snmpd/issues
+  source: https://github.com/jblesener/juju_snmpd
+  website: https://charmhub.io/snmp-daemon
+  contact: John Blesener <jblesener@reactivelabs.com>
+
 platforms:
   focal-arm64:
     build-on: [ubuntu@20.04:arm64]
@@ -18,6 +35,42 @@ platforms:
   noble-amd64:
     build-on: [ubuntu@24.04:amd64]
     build-for: [ubuntu@24.04:amd64]
+
 parts:
   charm:
     charm-python-packages: [setuptools]
+
+subordinate: true
+
+requires:
+  host-system:
+    interface: juju-info
+    scope: container
+    optional: false
+
+config:
+  options:
+    sysLocation:
+      type: string
+      default: "undermydesk"
+      description: "Sets the SNMP sysLocation variable"
+    sysContact:
+      type: string
+      default: "John Doe <john.doe@example.org>"
+      description: "The owner of the machine in question, SNMP sysContact variable"
+    acls:
+      type: string
+      default: "rocommunity public localhost"
+      description: "Multi-line string that contains ACL's, will be copied directly into the snmpd configuration file."
+    monitor-disks:
+      type: boolean
+      default: true
+      description: "Monitor all disks and report an error when free space falls below the configured threshold."
+    disk-threshold:
+      type: int
+      default: 10
+      description: "Minimum percentage of free disk space required when disk monitoring is enabled."
+    other:
+      type: string
+      default: ""
+      description: "Multi-line string containing other valid snmpd.conf statements that are appended to the configuration file."
