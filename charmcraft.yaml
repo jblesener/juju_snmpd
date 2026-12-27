@@ -10,7 +10,7 @@ description: |
   installation and configuration of snmpd.
 
 links:
-  documentation: https://github.com/jblesener/juju_snmpd/blob/main/README.rst
+  documentation: https://github.com/jblesener/juju_snmpd/blob/main/README.md
   issues: https://github.com/jblesener/juju_snmpd/issues
   source: https://github.com/jblesener/juju_snmpd
   website: https://charmhub.io/snmp-daemon
