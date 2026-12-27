@@ -17,13 +17,12 @@ concurrency:
 jobs:
   integration:
     name: Integration (${{ matrix.platform }})
-    # Focal containers don't work on newer runners, see main.yml.
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        platform: [focal-amd64, jammy-amd64, noble-amd64]
+        platform: [jammy-amd64, noble-amd64]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

@@ -82,8 +82,10 @@ class FakeStore:
 
 class TestPublishCharm(unittest.TestCase):
     def publish(self, store):
-        with patch.object(subprocess, "run", store.run), patch("time.sleep") as sleep, patch(
-            "builtins.print"
+        with (
+            patch.object(subprocess, "run", store.run),
+            patch("time.sleep") as sleep,
+            patch("builtins.print"),
         ):
             self.sleep = sleep
             return publish_charm.publish(
