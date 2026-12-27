@@ -1,8 +1,33 @@
-# Tool configuration only. Dependencies are in requirements.txt and tox.ini.
+[project]
+name = "snmp-daemon"
+version = "0.0.0"  # Unused. Charmhub numbers the revisions.
+requires-python = ">=3.10"  # Ubuntu 22.04, the oldest supported base.
+
+# Dependencies of the charm, including those of the libraries in lib.
+# After changing any dependency in this file, run `uv lock`.
+dependencies = [
+    "jinja2>=3.1,<4",
+    "ops~=3.11",
+]
+
+[dependency-groups]
+lint = [
+    "codespell>=2.4,<3",
+    "pyright>=1.1,<2",
+    "ruff~=0.17",
+]
+integration = [
+    "jubilant>=1.15,<2",
+    "pytest>=9.2,<10",
+    "pytest-jubilant>=2.3,<3",
+    "pyyaml>=6,<7",
+]
+
+[tool.uv]
+package = false
 
 [tool.ruff]
 line-length = 99
-target-version = "py38"  # Focal, the oldest supported base.
 extend-exclude = ["lib"]
 
 [tool.ruff.lint]
@@ -25,8 +50,9 @@ ignore = [
 per-file-ignores = {"tests/*" = ["D100", "D101", "D102", "D103", "D104"]}
 
 [tool.codespell]
-skip = "lib,icon.svg,.tox,.git,.ruff_cache,logs"
+skip = "lib,uv.lock,icon.svg,.tox,.git,.ruff_cache,logs"
 
 [tool.pyright]
+pythonVersion = "3.10"  # Match requires-python.
 include = ["src", "tests", ".github/scripts"]
 extraPaths = ["lib", "src", ".github/scripts"]

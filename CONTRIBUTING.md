@@ -29,6 +29,7 @@ sudo concierge prepare -p machine --juju-channel 3.6/stable
 |---|---|
 | `charmcraft.yaml` | Metadata, config options, the relation, and supported bases |
 | `src/charm.py` | The charm's code |
+| `pyproject.toml`, `uv.lock` | Python dependencies and their exact versions, and tool settings |
 | `templates/snmpd.conf` | Template for the daemon's configuration file |
 | `lib/` | Charm libraries maintained elsewhere; don't edit them here |
 | `tests/` | Unit tests, with integration tests in `tests/integration` |
@@ -52,6 +53,18 @@ tox -e integration
 
 If there is more than one `.charm` file in the directory, choose one by setting
 `CHARM_PATH`.
+
+## Change dependencies
+
+The charm and the tools above use the exact versions in `uv.lock`. After changing a
+dependency in `pyproject.toml`, update the lock file with
+[uv](https://docs.astral.sh/uv/), and commit both files:
+
+```shell
+uv lock
+```
+
+Dependabot opens a pull request each week if there are newer versions.
 
 ## Open a pull request
 

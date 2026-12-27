@@ -17,12 +17,6 @@ links:
   contact: John Blesener <jblesener@reactivelabs.com>
 
 platforms:
-  focal-arm64:
-    build-on: [ubuntu@20.04:arm64]
-    build-for: [ubuntu@20.04:arm64]
-  focal-amd64:
-    build-on: [ubuntu@20.04:amd64]
-    build-for: [ubuntu@20.04:amd64]
   jammy-arm64:
     build-on: [ubuntu@22.04:arm64]
     build-for: [ubuntu@22.04:arm64]
@@ -38,7 +32,14 @@ platforms:
 
 parts:
   charm:
-    charm-python-packages: [setuptools]
+    plugin: uv
+    source: .
+    build-snaps: [astral-uv]
+  # The uv plugin only packs src, lib and the Python dependencies.
+  files:
+    plugin: dump
+    source: .
+    stage: [templates, icon.svg, LICENSE, README.md]
 
 subordinate: true
 

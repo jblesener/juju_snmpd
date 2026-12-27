@@ -30,7 +30,7 @@ jobs:
     name: Publish (${{ matrix.platform }})
     # Only release a charm that has passed every check.
     needs: [checks, integration]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: write  # To create the GitHub release and its tag.
@@ -41,8 +41,6 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - platform: focal-amd64
-            base: "20.04"
           - platform: jammy-amd64
             base: "22.04"
           - platform: noble-amd64

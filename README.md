@@ -5,8 +5,8 @@ This [Juju](https://canonical.com/juju) charm installs and configures `snmpd`, t
 your machines over SNMP.
 
 It is a subordinate charm: you relate it to another application, and it runs on
-each of that application's machines. It supports Ubuntu 20.04, 22.04 and 24.04
-on amd64.
+each of that application's machines. It supports Ubuntu 22.04 and 24.04 on
+amd64.
 
 ## Tutorial
 
