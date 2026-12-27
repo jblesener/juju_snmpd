@@ -10,6 +10,8 @@
 * Report blocked if snmpd isn't running or ignores invalid configuration
 * Disable snmpd when the charm is removed, so that it doesn't start again
 * Open UDP port 161, so that `juju expose` works
+* Only declare support for amd64, because arm64 was never released
+* Add a logo to the charm's icon
 
 ## 3.0
 

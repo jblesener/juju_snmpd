@@ -1,3 +1,0 @@
-includes: ["layer:basic", "layer:apt", "interface:juju-info"]
-#ignore: ['README.md']
-repo: https://github.com/jblesener/juju_snmpd/
