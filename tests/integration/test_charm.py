@@ -17,10 +17,10 @@ def deployed_and_active(status: jubilant.Status) -> bool:
     return bool(status.get_units(APP)) and jubilant.all_active(status, APP, PRINCIPAL)
 
 
-def service_state(juju: jubilant.Juju) -> str:
+def service_state(juju: jubilant.Juju, query: str = "is-active") -> str:
     """Return what systemd reports for snmpd, such as ``active`` or ``inactive``."""
-    # is-active exits non-zero when the service isn't running, which isn't an error here.
-    task = juju.exec("systemctl is-active snmpd.service || true", unit=PRINCIPAL_UNIT)
+    # The command exits non-zero when the answer is negative, which isn't an error here.
+    task = juju.exec(f"systemctl {query} snmpd.service || true", unit=PRINCIPAL_UNIT)
     return task.stdout.strip()
 
 
@@ -73,9 +73,37 @@ def test_config_change_is_applied(juju: jubilant.Juju):
     assert service_state(juju) == "active"
 
 
+def test_port_is_opened(juju: jubilant.Juju):
+    """The charm opens the SNMP port, so that ``juju expose`` can allow access to it."""
+    (unit,) = juju.status().get_units(APP).values()
+    assert unit.open_ports == ["161/udp"]
+
+
+def test_invalid_config_blocks_until_fixed(juju: jubilant.Juju):
+    """Lines that snmpd can't use are reported, and correcting them is enough to recover."""
+    juju.config(APP, {"other": "nonsense directive"})
+    status = juju.wait(lambda status: jubilant.all_blocked(status, APP), timeout=300)
+    assert "nonsense" in status.apps[APP].app_status.message
+
+    juju.config(APP, reset="other")
+    juju.wait(deployed_and_active, error=jubilant.any_error, timeout=300)
+
+
+def test_stopped_service_is_reported(juju: jubilant.Juju):
+    """The unit isn't active when snmpd isn't running."""
+    juju.exec("systemctl stop snmpd.service", unit=PRINCIPAL_UNIT)
+    # Shorten the wait for the event that notices this, which is five minutes by default.
+    juju.model_config({"update-status-hook-interval": "1m"})
+    juju.wait(lambda status: jubilant.all_blocked(status, APP), timeout=300)
+
+    juju.exec("systemctl start snmpd.service", unit=PRINCIPAL_UNIT)
+    juju.wait(deployed_and_active, error=jubilant.any_error, timeout=300)
+
+
 @pytest.mark.juju_teardown
 def test_remove_relation_stops_service(juju: jubilant.Juju):
-    """Removing the relation removes the subordinate unit and stops snmpd."""
+    """Removing the relation removes the subordinate unit and stops snmpd for good."""
     juju.remove_relation(f"{PRINCIPAL}:juju-info", f"{APP}:host-system")
     juju.wait(lambda status: not status.get_units(APP), error=jubilant.any_error, timeout=600)
     assert service_state(juju) == "inactive"
+    assert service_state(juju, "is-enabled") == "disabled"

@@ -41,7 +41,7 @@ parts:
     plugin: uv
     source: .
     build-snaps: [astral-uv]
-  # The uv plugin only packs src, lib and the Python dependencies.
+  # The uv plugin only packs src and the Python dependencies.
   files:
     plugin: dump
     source: .

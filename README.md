@@ -27,8 +27,7 @@ juju integrate ubuntu snmp-daemon
 ```
 
 Run `juju status --watch 5s` until the `snmp-daemon/0` unit, listed under
-`ubuntu/0`, is active with the message `snmpd installed/configured`. This takes a
-few minutes. Press Ctrl+C to stop watching.
+`ubuntu/0`, is active. This takes a few minutes. Press Ctrl+C to stop watching.
 
 ### Query the daemon
 
@@ -89,14 +88,17 @@ Every Juju machine application provides `juju-info` without declaring it, so the
 charm works with any of them. No data is exchanged. Until this relation exists,
 the charm has no units and does nothing.
 
-Removing the relation stops `snmpd`. The package and its configuration stay on the
-machine, and the service is still enabled, so it starts again if the machine
-restarts. To remove it completely, run `sudo apt-get purge snmpd` on the machine.
+Removing the relation stops and disables `snmpd`. The package and its configuration
+stay on the machine, in case something else uses them. To remove them too, run
+`sudo apt-get purge snmpd` on the machine.
 
 ## Configuration
 
 Set these with `juju config snmp-daemon <option>=<value>`. Each change rewrites
 `/etc/snmp/snmpd.conf` and restarts `snmpd`.
+
+If `snmpd` can't use a line in `acls` or `other`, or doesn't start, the unit goes into
+the blocked state and `juju status` says why. Correct the option to recover.
 
 | Option | Default | Purpose |
 |---|---|---|
@@ -124,6 +126,16 @@ rouser monitor authPriv"
 Anyone who can read the model's configuration can see the community strings and
 passwords in it.
 
+### Network access
+
+On clouds where Juju manages the firewall, open the SNMP port with:
+
+```shell
+juju expose snmp-daemon
+```
+
+This only opens UDP port 161. The `acls` option still decides who gets an answer.
+
 ## Differences from the Ubuntu package
 
 A plain `apt install snmpd` on Ubuntu 24.04 is set up differently:
@@ -141,14 +153,11 @@ A plain `apt install snmpd` on Ubuntu 24.04 is set up differently:
 
 - The charm overwrites `/etc/snmp/snmpd.conf`, so changes made to it by hand are
   lost.
-- The configuration isn't validated. The unit stays active even if `snmpd` ignores
-  a line it doesn't understand. After changing `acls` or `other`, check the log
-  with `journalctl -u snmpd` on the machine.
-- `juju expose` doesn't open the SNMP port. If a cloud firewall protects the
-  machine, allow UDP port 161 there yourself.
 - Over IPv6, only the machine itself can query `snmpd`.
-- The charm doesn't upgrade the `snmpd` package after installing it. Keep it up to
-  date like the machine's other packages.
+- The charm installs the newest `snmpd` package that the machine's Ubuntu archive
+  offers, and doesn't upgrade it afterwards. Keep it up to date like the machine's
+  other packages. You can't choose a version, because the archive removes each
+  security update when a newer one replaces it.
 - Only deploy one application of this charm to a machine, because they would
   overwrite each other's configuration.
 
