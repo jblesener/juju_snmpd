@@ -151,6 +151,7 @@ A plain `apt install snmpd` on Ubuntu 24.04 is set up differently:
 
 ## Limitations
 
+- The charm is only available for amd64 machines.
 - The charm overwrites `/etc/snmp/snmpd.conf`, so changes made to it by hand are
   lost.
 - Over IPv6, only the machine itself can query `snmpd`.

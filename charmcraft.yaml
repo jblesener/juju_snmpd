@@ -17,21 +17,12 @@ links:
   contact: John Blesener <jblesener@reactivelabs.com>
 
 platforms:
-  jammy-arm64:
-    build-on: [ubuntu@22.04:arm64]
-    build-for: [ubuntu@22.04:arm64]
   jammy-amd64:
     build-on: [ubuntu@22.04:amd64]
     build-for: [ubuntu@22.04:amd64]
-  noble-arm64:
-    build-on: [ubuntu@24.04:arm64]
-    build-for: [ubuntu@24.04:arm64]
   noble-amd64:
     build-on: [ubuntu@24.04:amd64]
     build-for: [ubuntu@24.04:amd64]
-  resolute-arm64:
-    build-on: [ubuntu@26.04:arm64]
-    build-for: [ubuntu@26.04:arm64]
   resolute-amd64:
     build-on: [ubuntu@26.04:amd64]
     build-for: [ubuntu@26.04:amd64]
