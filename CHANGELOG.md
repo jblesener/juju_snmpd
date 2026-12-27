@@ -2,6 +2,7 @@
 
 ## 4.0
 
+* Add support for newer series (26.04)
 * Remove support for older series (20.04)
 * Update to ops 3, which needs Python 3.10 or newer
 * Lock the versions of the charm's Python dependencies
