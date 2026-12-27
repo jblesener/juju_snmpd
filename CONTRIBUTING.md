@@ -28,10 +28,10 @@ sudo concierge prepare -p machine --juju-channel 3.6/stable
 | Path | Contents |
 |---|---|
 | `charmcraft.yaml` | Metadata, config options, the relation, and supported bases |
-| `src/charm.py` | The charm's code |
+| `src/charm.py` | The charm: handles Juju events and reports the status |
+| `src/snmpd.py` | Installs, configures and controls `snmpd` |
 | `pyproject.toml`, `uv.lock` | Python dependencies and their exact versions, and tool settings |
 | `templates/snmpd.conf` | Template for the daemon's configuration file |
-| `lib/` | Charm libraries maintained elsewhere; don't edit them here |
 | `tests/` | Unit tests, with integration tests in `tests/integration` |
 | `.github/` | CI workflows, and the script that publishes the charm |
 

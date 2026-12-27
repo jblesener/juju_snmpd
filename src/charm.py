@@ -9,74 +9,71 @@
 import logging
 from pathlib import Path
 
-from charms.operator_libs_linux.v0 import apt, systemd
+import ops
+from charmlibs import systemd
 from jinja2 import Environment, FileSystemLoader
-from ops.charm import CharmBase
-from ops.main import main
-from ops.model import ActiveStatus, MaintenanceStatus
+
+import snmpd
 
 logger = logging.getLogger(__name__)
 
+TEMPLATE_DIR = Path(__file__).parent.parent / "templates"
 
-class SnmpdCharm(CharmBase):
+
+class SnmpdCharm(ops.CharmBase):
     """snmpd service charm."""
 
     def __init__(self, *args):
         super().__init__(*args)
 
-        self._service_name = "snmpd.service"
-        self._template_dir = Path(__file__).parent.parent / "templates"
-        self._snmpd_config_path = "/etc/snmp/snmpd.conf"
+        self._stopped = False
 
-        fw = self.framework
-        fw.observe(self.on.install, self._on_install)
-        fw.observe(self.on.stop, self._on_stop)
+        self.framework.observe(self.on.install, self._on_install)
+        self.framework.observe(self.on.config_changed, self._on_config_changed)
+        self.framework.observe(self.on.stop, self._on_stop)
+        self.framework.observe(self.on.remove, self._on_stop)
+        self.framework.observe(self.on.collect_unit_status, self._on_collect_unit_status)
 
-        fw.observe(self.on.config_changed, self._on_config_changed)
+    def _on_install(self, _event: ops.InstallEvent):
+        """Install snmpd. If that fails, the unit goes into error and Juju tries again."""
+        self.unit.status = ops.MaintenanceStatus("Installing snmpd")
+        snmpd.install()
 
-    def _on_install(self, _event):
-        """Install and start the snmpd service."""
-        self.unit.status = MaintenanceStatus("Installing snmpd")
-
+    def _on_config_changed(self, _event: ops.ConfigChangedEvent):
+        """Apply the configuration. Juju also sends this after installing and upgrading."""
+        self.unit.status = ops.MaintenanceStatus("Configuring snmpd")
+        self.unit.set_ports(ops.Port("udp", 161))
         try:
-            # Run `apt-get update`
-            apt.update()
-            apt.add_package("snmpd")
+            snmpd.configure(self._render_config())
+        except systemd.SystemdError as error:
+            # Probably caused by the config options, so the unit's status asks the user to act.
+            logger.error("snmpd didn't start: %s", error)
+        self.unit.set_workload_version(snmpd.version())
 
-        except apt.PackageNotFoundError:
-            logger.error("snmpd package not found in package cache or on system")
-        except apt.PackageError as e:
-            logger.error("could not install snmpd package. Reason: %s", e.message)
+    def _on_stop(self, _event: ops.EventBase):
+        """Stop the service before the unit is removed."""
+        snmpd.stop()
+        self._stopped = True
 
-        self.unit.status = MaintenanceStatus("Configuring snmpd")
+    def _on_collect_unit_status(self, event: ops.CollectStatusEvent):
+        """Report whether snmpd is running and accepted its configuration."""
+        if self._stopped:
+            event.add_status(ops.MaintenanceStatus("snmpd is stopped"))
+            return
+        if not snmpd.is_running():
+            event.add_status(
+                ops.BlockedStatus(
+                    "snmpd isn't running, check 'journalctl -u snmpd' on the machine"
+                )
+            )
+        elif problems := snmpd.config_problems():
+            event.add_status(
+                ops.BlockedStatus(f"snmpd ignored invalid configuration: {'; '.join(problems)}")
+            )
+        event.add_status(ops.ActiveStatus())
 
-        # render out the config
-        self._render_config()
-
-        systemd.service_restart(self._service_name)
-
-        self.unit.status = ActiveStatus("snmpd installed/configured")
-
-    def _on_config_changed(self, _event):
-        """Update the service on config change."""
-        self.unit.status = MaintenanceStatus("Configuring snmpd")
-
-        # render out the config
-        self._render_config()
-
-        # restart the service
-        systemd.service_restart("snmpd.service")
-
-        self.unit.status = ActiveStatus("snmpd installed/configured")
-
-    def _on_stop(self, _event):
-        """Stop the service."""
-        systemd.service_stop(self._service_name)
-        self.unit.status = ActiveStatus("Service stopped.")
-
-    # UTILITIES
-    def _render_config(self):
-        """Render out snmpd.conf."""
+    def _render_config(self) -> str:
+        """Return the contents of snmpd.conf."""
         config_attrs = {
             "sysLocation": self.sys_location,
             "sysContact": self.sys_contact,
@@ -86,11 +83,8 @@ class SnmpdCharm(CharmBase):
             "other": [line.strip() for line in self.other.splitlines()],
         }
 
-        environment = Environment(loader=FileSystemLoader(self._template_dir))
-        template = environment.get_template("snmpd.conf")
-        snmpd_config_contents = template.render(config_attrs)
-        with open(self._snmpd_config_path, mode="w") as f:
-            f.write(snmpd_config_contents)
+        environment = Environment(loader=FileSystemLoader(TEMPLATE_DIR))
+        return environment.get_template("snmpd.conf").render(config_attrs)
 
     @property
     def sys_location(self) -> str:
@@ -124,4 +118,4 @@ class SnmpdCharm(CharmBase):
 
 
 if __name__ == "__main__":
-    main(SnmpdCharm)
+    ops.main(SnmpdCharm)
