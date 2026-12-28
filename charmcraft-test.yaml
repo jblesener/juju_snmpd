@@ -1,0 +1,23 @@
+# Settings for "charmcraft test", which packs the charm and runs the tests in spread/.
+# Without a CI environment variable, it runs them in a new LXD virtual machine.
+backends:
+  craft:
+    type: craft
+    systems:
+      # Only the machine that hosts Juju. The tests deploy to the base that the charm
+      # was packed for.
+      - ubuntu-24.04:
+
+prepare: |
+  # Snaps such as Juju can only read files here that belong to the running user.
+  chown -R "${USER}" "${PROJECT_PATH}"
+
+suites:
+  spread/:
+    summary: Tests that deploy the charm with Juju
+
+exclude:
+  - .git
+  - .tox
+
+kill-timeout: 1h

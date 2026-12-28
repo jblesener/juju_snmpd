@@ -33,6 +33,7 @@ sudo concierge prepare -p machine --juju-channel 3.6/stable
 | `pyproject.toml`, `uv.lock` | Python dependencies and their exact versions, and tool settings |
 | `templates/snmpd.conf` | Template for the daemon's configuration file |
 | `tests/` | Unit tests, with integration tests in `tests/integration` |
+| `charmcraft-test.yaml`, `spread/` | Lets `charmcraft test` run the integration tests |
 | `.github/` | CI workflows, and the script that publishes the charm |
 
 ## Check your change
@@ -45,6 +46,16 @@ tox -e unit     # Run the unit tests
 
 The integration tests deploy the packed charm to a temporary Juju model, query it
 over SNMP, change its configuration and remove it:
+
+```shell
+charmcraft test --platform noble-amd64
+```
+
+This packs the charm and runs the tests in a new LXD virtual machine with its own
+Juju controller, which needs 12 GB of memory and support for virtualisation. CI uses
+the same command, but runs the tests directly on its temporary machine.
+
+To use the Juju controller that you already have, which is faster, run:
 
 ```shell
 charmcraft pack --platform noble-amd64

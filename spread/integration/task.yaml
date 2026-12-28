@@ -1,0 +1,14 @@
+summary: Run the integration tests in tests/integration
+
+environment:
+  # In CI, this is a directory on the runner, so the workflow can upload the logs.
+  JUJU_LOGS: /var/tmp/juju-logs
+
+prepare: |
+  snap install --classic concierge
+  concierge prepare -p machine --juju-channel 3.6/stable
+  apt-get install -y pipx
+
+execute: |
+  cd "${PROJECT_PATH}"
+  CHARM_PATH="${CRAFT_ARTIFACT}" pipx run tox -e integration -- --juju-dump-logs "${JUJU_LOGS}"
