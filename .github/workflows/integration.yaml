@@ -29,16 +29,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Juju, LXD and Charmcraft
+      - name: Set up LXD and Charmcraft
         run: |
           sudo snap install --classic concierge
-          sudo concierge prepare -p machine --juju-channel 3.6/stable
+          sudo concierge prepare -p crafts
 
-      - name: Pack the charm
-        run: charmcraft pack --verbosity verbose --platform ${{ matrix.platform }}
-
-      - name: Run integration tests
-        run: pipx run tox -e integration -- --juju-dump-logs logs
+      # GitHub sets CI, so the tests run on this runner instead of in a virtual machine.
+      - name: Pack the charm and run the integration tests
+        run: charmcraft test --verbosity verbose --platform ${{ matrix.platform }}
 
       # main.yml publishes this file, so that the released charm is the one that was tested.
       - name: Upload the tested charm
@@ -55,6 +53,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: juju-logs-${{ matrix.platform }}
-          path: logs
+          path: /var/tmp/juju-logs
           overwrite: true
           if-no-files-found: ignore
