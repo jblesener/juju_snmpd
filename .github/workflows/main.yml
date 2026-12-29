@@ -4,12 +4,9 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      debug_enabled:
-        type: boolean
-        description: "Open a tmate session after publishing the first base (https://github.com/marketplace/actions/debugging-with-tmate)"
-        required: false
-        default: false
+
+permissions:
+  contents: read
 
 # Queue releases instead of overlapping them, and never cancel one halfway.
 concurrency:
@@ -77,8 +74,3 @@ jobs:
           --channel latest/edge
           --base "${{ matrix.base }}"
           --tag-commit "$GITHUB_SHA"
-
-      # Enable tmate debugging of manually-triggered workflows if the input option was provided
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@v3
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled && strategy.job-index == 0 }}

@@ -13,8 +13,10 @@ juju refresh snmp-daemon
 
 ## Reporting a vulnerability
 
-Please don't open a public issue for a security problem. Email John Blesener at
-<jblesener@reactivelabs.com> instead, and include:
+Please don't open a public issue for a security problem. Instead,
+[report it privately on GitHub](https://github.com/jblesener/juju_snmpd/security/advisories/new).
+If you can't use GitHub, email John Blesener at <jblesener@reactivelabs.com>.
+Include:
 
 - the charm revision and Ubuntu base (both are shown by `juju status`)
 - the charm's configuration, with community strings and passwords removed
